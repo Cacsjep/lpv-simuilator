@@ -1,0 +1,26 @@
+services:
+  lpv-simulator-aarch64:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ARCH: aarch64
+    volumes:
+      - ./build:/opt/app/build
+    command: >
+      sh -c "cp *.eap /opt/app/build/ 2>/dev/null || true &&
+             cp *.eap.sha256 /opt/app/build/ 2>/dev/null || true &&
+             ls -la /opt/app/build/"
+
+  lpv-simulator-armv7hf:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ARCH: armv7hf
+    volumes:
+      - ./build:/opt/app/build
+    command: >
+      sh -c "cp *.eap /opt/app/build/ 2>/dev/null || true &&
+             cp *.eap.sha256 /opt/app/build/ 2>/dev/null || true &&
+             ls -la /opt/app/build/"

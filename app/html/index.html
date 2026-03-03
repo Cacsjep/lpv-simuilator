@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LPV Simulator</title>
+    <style>
+        :root {
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: rgba(255, 255, 255, 0.9);
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --accent: #ffc107;
+            --accent-dim: rgba(255, 193, 7, 0.2);
+            --success: #4caf50;
+            --error: #f44336;
+            --info: #2196f3;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        header .status {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        header .status.connected {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        header .status.disconnected {
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--error);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .card-header h2 {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .card-header .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-new {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        .badge-update {
+            background: rgba(33, 150, 243, 0.2);
+            color: var(--info);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group.half-width {
+            grid-column: span 2;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: #ffca28;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #333;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: var(--error);
+            color: #fff;
+        }
+
+        .btn-info {
+            background: var(--info);
+            color: #fff;
+        }
+
+        /* Auto Mode Section */
+        .auto-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .auto-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .auto-status.running {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        .auto-status.stopped {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .interval-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .interval-control input {
+            width: 80px;
+            text-align: center;
+        }
+
+        /* Sample Plates */
+        .plates-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .plate-chip {
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: monospace;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .plate-chip:hover {
+            background: var(--accent-dim);
+            border-color: var(--accent);
+        }
+
+        /* Sequence Card */
+        .sequence-info {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 12px;
+        }
+
+        .sequence-info h4 {
+            color: var(--accent);
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .sequence-info ol {
+            margin-left: 20px;
+            color: var(--text-secondary);
+        }
+
+        .sequence-info li {
+            margin-bottom: 4px;
+        }
+
+        .sequence-info code {
+            background: rgba(0,0,0,0.3);
+            padding: 1px 4px;
+            border-radius: 3px;
+            color: var(--accent);
+        }
+
+        /* Checkbox */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+        }
+
+        /* Log */
+        .log-container {
+            max-height: 300px;
+            overflow-y: auto;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .log-message {
+            flex: 1;
+        }
+
+        .log-message.success {
+            color: var(--success);
+        }
+
+        .log-message.error {
+            color: var(--error);
+        }
+
+        .log-message.info {
+            color: var(--info);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .toast.error {
+            background: var(--error);
+            color: #fff;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .form-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .plates-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .auto-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.half-width {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>LPV Simulator</h1>
+            <div class="status disconnected" id="connectionStatus">
+                <span class="status-dot"></span>
+                <span>Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Manual Event Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Send Event</h2>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>License Plate</label>
+                    <input type="text" id="plate" placeholder="ABC123" value="TEST001">
+                </div>
+
+                <div class="form-group">
+                    <label>Direction</label>
+                    <select id="direction">
+                        <option value="in">In (Entry)</option>
+                        <option value="out">Out (Exit)</option>
+                        <option value="unknown" selected>Unknown</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Event Type</label>
+                    <select id="eventType">
+                        <option value="new">ALPV.New</option>
+                        <option value="update" selected>ALPV.Update</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Confidence</label>
+                    <input type="number" id="confidence" min="0" max="1" step="0.01" value="0.95">
+                </div>
+
+                <div class="form-group">
+                    <label>Car ID</label>
+                    <input type="number" id="carId" min="0" value="0" placeholder="0 = auto">
+                </div>
+
+                <div class="form-group">
+                    <label>Vehicle Color</label>
+                    <select id="vehicleColor">
+                        <option value="WHITE" selected>White</option>
+                        <option value="BLACK">Black</option>
+                        <option value="SILVER">Silver</option>
+                        <option value="RED">Red</option>
+                        <option value="BLUE">Blue</option>
+                        <option value="GREEN">Green</option>
+                        <option value="UNKNOWN">Unknown</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Vehicle Type</label>
+                    <select id="vehicleType">
+                        <option value="CAR" selected>Car</option>
+                        <option value="TRUCK">Truck</option>
+                        <option value="MOTORCYCLE">Motorcycle</option>
+                        <option value="VAN">Van</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Plate Width (px)</label>
+                    <input type="number" id="plateWidth" min="0" value="0" placeholder="0 = random">
+                </div>
+
+                <div class="form-group">
+                    <label>Plate Height (px)</label>
+                    <input type="number" id="plateHeight" min="0" value="0" placeholder="0 = random">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-primary" onclick="sendEvent()">
+                    Send Event
+                </button>
+                <button class="btn-secondary" onclick="sendQuickNew()">
+                    Quick New (Unknown)
+                </button>
+                <button class="btn-secondary" onclick="sendQuickEntry()">
+                    Quick Entry (In)
+                </button>
+                <button class="btn-secondary" onclick="sendQuickExit()">
+                    Quick Exit (Out)
+                </button>
+            </div>
+        </div>
+
+        <!-- Sequence Mode Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Sequence Mode</h2>
+                <span class="badge badge-info" style="background: rgba(156, 39, 176, 0.2); color: #9c27b0;">Test Refinement</span>
+            </div>
+
+            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
+                Simulates realistic plate detection: New (partial) → Update (refined) → Update (final with direction).
+                All events share the same CarID.
+            </p>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Final Plate</label>
+                    <input type="text" id="seqPlate" placeholder="ABC123" value="TEST001">
+                </div>
+
+                <div class="form-group">
+                    <label>Final Direction</label>
+                    <select id="seqDirection">
+                        <option value="in" selected>In (Entry)</option>
+                        <option value="out">Out (Exit)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Delay (ms)</label>
+                    <input type="number" id="seqDelay" min="100" max="5000" value="500">
+                </div>
+            </div>
+
+            <div class="checkbox-group" style="margin-top: 12px;">
+                <input type="checkbox" id="seqCharChange">
+                <label style="text-transform: none; font-size: 13px;">Simulate character change (O↔0, I↔1, B↔8)</label>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-info" onclick="sendSequence()">
+                    Run Sequence
+                </button>
+            </div>
+
+            <div class="sequence-info">
+                <h4>Sequence Steps:</h4>
+                <ol>
+                    <li><code>ALPV.New</code> - Partial plate (e.g., "TES???"), low confidence (~70%), no direction</li>
+                    <li><code>ALPV.Update</code> - Refined plate, medium confidence (~85%), still no direction</li>
+                    <li><code>ALPV.Update</code> - Final plate, high confidence (~95%), with direction</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Auto Mode Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Auto Mode</h2>
+                <div class="auto-status stopped" id="autoStatus">
+                    <span class="status-dot"></span>
+                    <span>Stopped</span>
+                </div>
+            </div>
+
+            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
+                Automatically sends random plate events (30% New, 70% Update) at regular intervals.
+            </p>
+
+            <div class="auto-controls">
+                <button class="btn-success" id="btnStartAuto" onclick="toggleAutoMode(true)">
+                    Start Auto Mode
+                </button>
+                <button class="btn-danger" id="btnStopAuto" onclick="toggleAutoMode(false)" style="display: none;">
+                    Stop Auto Mode
+                </button>
+
+                <div class="interval-control">
+                    <label style="margin: 0;">Interval:</label>
+                    <input type="number" id="autoInterval" min="500" max="60000" value="5000">
+                    <span style="color: var(--text-secondary); font-size: 13px;">ms</span>
+                    <button class="btn-secondary" onclick="updateInterval()">Set</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <label>Sample Plates (click to use)</label>
+                <div class="plates-grid" id="samplePlates">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Event Log -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Event Log</h2>
+                <button class="btn-secondary" style="margin-left: auto; padding: 6px 12px; font-size: 12px;" onclick="clearLog()">
+                    Clear
+                </button>
+            </div>
+
+            <div class="log-container" id="logContainer">
+                <div class="log-entry">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-message">Waiting for events...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = window.location.pathname.replace(/\/$/, '');
+        let samplePlates = [];
+
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // Add log entry
+        function addLog(message, type = '') {
+            const container = document.getElementById('logContainer');
+            const time = new Date().toLocaleTimeString();
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span class="log-message ${type}">${message}</span>
+            `;
+
+            container.insertBefore(entry, container.firstChild);
+
+            // Keep max 50 entries
+            while (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        function clearLog() {
+            const container = document.getElementById('logContainer');
+            container.innerHTML = `
+                <div class="log-entry">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-message">Log cleared</span>
+                </div>
+            `;
+        }
+
+        // Send event
+        async function sendEvent() {
+            const plate = document.getElementById('plate').value.trim().toUpperCase();
+            const direction = document.getElementById('direction').value;
+            const eventType = document.getElementById('eventType').value;
+            const confidence = document.getElementById('confidence').value;
+            const carId = document.getElementById('carId').value || '0';
+            const color = document.getElementById('vehicleColor').value;
+            const vtype = document.getElementById('vehicleType').value;
+            const width = document.getElementById('plateWidth').value || '0';
+            const height = document.getElementById('plateHeight').value || '0';
+
+            if (!plate) {
+                showToast('Please enter a plate number', 'error');
+                return;
+            }
+
+            try {
+                const params = new URLSearchParams({
+                    plate: plate,
+                    direction: direction,
+                    event_type: eventType,
+                    confidence: confidence,
+                    car_id: carId,
+                    color: color,
+                    vehicle_type: vtype,
+                    width: width,
+                    height: height
+                });
+
+                const response = await fetch(`${API_BASE}/api/send?${params}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    addLog(`Sent ${eventType.toUpperCase()} - ${plate} [${direction}] carID=${data.car_id}`, 'success');
+                    showToast('Event sent successfully');
+                } else {
+                    addLog(`Failed to send event: ${plate}`, 'error');
+                    showToast('Failed to send event', 'error');
+                }
+            } catch (err) {
+                addLog(`Error: ${err.message}`, 'error');
+                showToast('Connection error', 'error');
+            }
+        }
+
+        // Quick send helpers
+        function sendQuickNew() {
+            document.getElementById('direction').value = 'unknown';
+            document.getElementById('eventType').value = 'new';
+            document.getElementById('carId').value = '0';
+            sendEvent();
+        }
+
+        function sendQuickEntry() {
+            document.getElementById('direction').value = 'in';
+            document.getElementById('eventType').value = 'update';
+            sendEvent();
+        }
+
+        function sendQuickExit() {
+            document.getElementById('direction').value = 'out';
+            document.getElementById('eventType').value = 'update';
+            sendEvent();
+        }
+
+        // Sequence mode
+        async function sendSequence() {
+            const plate = document.getElementById('seqPlate').value.trim().toUpperCase();
+            const direction = document.getElementById('seqDirection').value;
+            const delay = document.getElementById('seqDelay').value || '500';
+            const charChange = document.getElementById('seqCharChange').checked;
+
+            if (!plate) {
+                showToast('Please enter a plate number', 'error');
+                return;
+            }
+
+            addLog(`Starting sequence for ${plate}...`, 'info');
+
+            try {
+                const params = new URLSearchParams({
+                    plate: plate,
+                    direction: direction,
+                    delay: delay,
+                    char_change: charChange ? 'true' : 'false'
+                });
+
+                const response = await fetch(`${API_BASE}/api/sequence?${params}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    addLog(`Sequence complete - carID=${data.car_id}`, 'success');
+                    data.sequence.forEach((step, i) => {
+                        const status = step.success ? '✓' : '✗';
+                        const dir = step.direction ? ` [${step.direction}]` : '';
+                        addLog(`  ${i+1}. ${step.type.toUpperCase()}: ${step.plate} (${Math.round(step.confidence*100)}%)${dir} ${status}`, step.success ? 'success' : 'error');
+                    });
+                    showToast('Sequence completed');
+                } else {
+                    addLog(`Sequence failed: ${data.error || 'Unknown error'}`, 'error');
+                    showToast('Sequence failed', 'error');
+                }
+            } catch (err) {
+                addLog(`Error: ${err.message}`, 'error');
+                showToast('Connection error', 'error');
+            }
+        }
+
+        // Auto mode control
+        async function toggleAutoMode(enable) {
+            try {
+                const response = await fetch(`${API_BASE}/api/auto?enabled=${enable}`);
+                const data = await response.json();
+                updateAutoStatus(data.enabled);
+
+                if (enable) {
+                    addLog('Auto mode started', 'success');
+                    showToast('Auto mode started');
+                } else {
+                    addLog('Auto mode stopped');
+                    showToast('Auto mode stopped');
+                }
+            } catch (err) {
+                showToast('Failed to toggle auto mode', 'error');
+            }
+        }
+
+        async function updateInterval() {
+            const interval = document.getElementById('autoInterval').value;
+            try {
+                const response = await fetch(`${API_BASE}/api/auto?interval=${interval}`);
+                const data = await response.json();
+                addLog(`Interval set to ${data.interval_ms}ms`);
+                showToast(`Interval set to ${interval}ms`);
+            } catch (err) {
+                showToast('Failed to update interval', 'error');
+            }
+        }
+
+        function updateAutoStatus(enabled) {
+            const statusEl = document.getElementById('autoStatus');
+            const btnStart = document.getElementById('btnStartAuto');
+            const btnStop = document.getElementById('btnStopAuto');
+
+            if (enabled) {
+                statusEl.className = 'auto-status running';
+                statusEl.innerHTML = '<span class="status-dot"></span><span>Running</span>';
+                btnStart.style.display = 'none';
+                btnStop.style.display = 'flex';
+            } else {
+                statusEl.className = 'auto-status stopped';
+                statusEl.innerHTML = '<span class="status-dot"></span><span>Stopped</span>';
+                btnStart.style.display = 'flex';
+                btnStop.style.display = 'none';
+            }
+        }
+
+        // Populate sample plates
+        function populateSamplePlates(plates) {
+            const container = document.getElementById('samplePlates');
+            container.innerHTML = plates.map(p => `
+                <div class="plate-chip" onclick="usePlate('${p}')">${p}</div>
+            `).join('');
+        }
+
+        function usePlate(plate) {
+            document.getElementById('plate').value = plate;
+            document.getElementById('seqPlate').value = plate;
+        }
+
+        // Fetch status
+        async function fetchStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+
+                // Update connection status
+                const connStatus = document.getElementById('connectionStatus');
+                connStatus.className = 'status connected';
+                connStatus.innerHTML = '<span class="status-dot"></span><span>Connected</span>';
+
+                // Update auto mode status
+                updateAutoStatus(data.auto_mode);
+                document.getElementById('autoInterval').value = data.auto_interval_ms;
+
+                // Update sample plates
+                if (data.sample_plates) {
+                    samplePlates = data.sample_plates;
+                    populateSamplePlates(samplePlates);
+                }
+
+                return true;
+            } catch (err) {
+                const connStatus = document.getElementById('connectionStatus');
+                connStatus.className = 'status disconnected';
+                connStatus.innerHTML = '<span class="status-dot"></span><span>Disconnected</span>';
+                return false;
+            }
+        }
+
+        // Initialize
+        fetchStatus();
+
+        // Poll status every 5 seconds
+        setInterval(fetchStatus, 5000);
+
+        // Default sample plates if API fails
+        setTimeout(() => {
+            if (samplePlates.length === 0) {
+                populateSamplePlates(['ABC123', 'XYZ789', 'TEST001', 'DEMO456', 'CAR2024',
+                                       'AXIS888', 'PARK100', 'VIP0001', 'GUEST99', 'STAFF42']);
+            }
+        }, 2000);
+    </script>
+</body>
+</html>

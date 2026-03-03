@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.6.0",
+  "acapPackageConf": {
+    "setup": {
+      "appName": "lpv_simulator",
+      "friendlyName": "LPV Simulator",
+      "vendor": "Test",
+      "embeddedSdkVersion": "3.0",
+      "vendorUrl": "https://example.com",
+      "runMode": "respawn",
+      "version": "1.0.0"
+    },
+    "configuration": {
+      "reverseProxy": [
+        {
+          "apiPath": "lpvsim",
+          "target": "http://localhost:8090",
+          "access": "admin"
+        }
+      ]
+    }
+  }
+}
