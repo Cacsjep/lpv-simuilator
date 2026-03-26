@@ -77,7 +77,7 @@ The built `.eap` file will be in the `./build/` directory.
 After installation, access the UI at:
 
 ```
-https://<camera-ip>/local/lpvsim/
+https://<camera-ip>:8090
 ```
 
 (Requires admin authentication)
